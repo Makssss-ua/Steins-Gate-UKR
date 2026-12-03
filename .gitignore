@@ -1,0 +1,17 @@
+# Build outputs (compiled MPK, subtitles, release ZIP archives)
+dist/
+
+# Excel & LibreOffice temporary lock files
+~$*.xlsx
+.~lock.*.xlsx#
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Node.js
+node_modules/
+npm-debug.log*
