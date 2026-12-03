@@ -1,6 +1,14 @@
 # Build outputs (compiled MPK, subtitles, release ZIP archives)
 dist/
 
+# Large binary game graphics (>100 MB each, distributed via GitHub Releases)
+resources/graphics/
+
+# Archives
+*.rar
+*.zip
+*.7z
+
 # Excel & LibreOffice temporary lock files
 ~$*.xlsx
 .~lock.*.xlsx#

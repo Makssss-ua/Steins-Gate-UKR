@@ -27,7 +27,6 @@ function loadCustomTranslations() {
     return map;
 }
 
-const UKR_LOC_DIR = path.join(ROOT_DIR, 'Ukrainian.Localization.3.0');
 const DEFAULT_GAME_DIR = 'D:\\Steam\\steamapps\\common\\STEINS;GATE';
 
 // Complete dictionary of all 68 speaker names in STEINS;GATE
@@ -315,14 +314,10 @@ function buildDashboardSheet(title, sheetSummaries) {
 
 function main() {
     const gameDir = process.argv[2] || DEFAULT_GAME_DIR;
-    const cachedMpk = path.join(CACHE_DIR, 'baseline_enscript.mpk');
-    const legacyMpk = path.join(UKR_LOC_DIR, 'languagebarrier', 'enscript.mpk');
-    const ukrMpkPath = fs.existsSync(cachedMpk) ? cachedMpk : legacyMpk;
+    const ukrMpkPath = path.join(CACHE_DIR, 'baseline_enscript.mpk');
     const engMpkPath = path.join(gameDir, 'USRDIR', 'script.mpk');
     const gameSubsDir = path.join(gameDir, 'languagebarrier', 'subs');
-    const ukrSubsDir = fs.existsSync(path.join(UKR_LOC_DIR, 'languagebarrier', 'subs'))
-        ? path.join(UKR_LOC_DIR, 'languagebarrier', 'subs')
-        : CACHE_SUBS_DIR;
+    const ukrSubsDir = CACHE_SUBS_DIR;
 
     if (!fs.existsSync(ukrMpkPath)) {
         throw new Error(`Не знайдено enscript.mpk: ${ukrMpkPath}`);

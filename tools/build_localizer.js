@@ -9,7 +9,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const SCR_DIR = path.join(ROOT_DIR, 'scr');
 const CACHE_DIR = path.join(__dirname, 'cache');
 const CACHE_SUBS_DIR = path.join(CACHE_DIR, 'baseline_subs');
-const UKR_LOC_DIR = path.join(ROOT_DIR, 'Ukrainian.Localization.3.0');
+const RESOURCES_DIR = path.join(ROOT_DIR, 'resources');
 const DIST_DIR = path.join(ROOT_DIR, 'dist', 'STEINS_GATE_UKR');
 const DIST_ZIP_PATH = path.join(ROOT_DIR, 'dist', 'STEINS_GATE_UKR.zip');
 
@@ -33,11 +33,11 @@ const WORKBOOK_FILES = [
 ];
 
 const STATIC_ASSETS = [
-    ['languagebarrier', 'c0data.mpk'],
-    ['languagebarrier', 'font-outline_A.png'],
-    ['languagebarrier', 'widths.bin'],
-    ['USRDIR', 'bg.mpk'],
-    ['USRDIR', 'system.mpk'],
+    { src: ['fonts', 'font-outline_A.png'], dest: ['languagebarrier', 'font-outline_A.png'] },
+    { src: ['fonts', 'widths.bin'], dest: ['languagebarrier', 'widths.bin'] },
+    { src: ['graphics', 'c0data.mpk'], dest: ['languagebarrier', 'c0data.mpk'] },
+    { src: ['graphics', 'bg.mpk'], dest: ['USRDIR', 'bg.mpk'] },
+    { src: ['graphics', 'system.mpk'], dest: ['USRDIR', 'system.mpk'] },
 ];
 
 function copyIfNeeded(src, dest) {
@@ -62,9 +62,7 @@ function main() {
         throw new Error('Не знайдено кеш baseline_meta.json. Спочатку запустіть 1_unpack_to_excel.bat (або node tools/export_to_scr.js).');
     }
     const baselineMeta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-    const cachedMpk = path.join(CACHE_DIR, 'baseline_enscript.mpk');
-    const legacyMpk = path.join(UKR_LOC_DIR, 'languagebarrier', 'enscript.mpk');
-    const ukrMpkPath = fs.existsSync(cachedMpk) ? cachedMpk : legacyMpk;
+    const ukrMpkPath = path.join(CACHE_DIR, 'baseline_enscript.mpk');
     const ukrMpk = readMpk(ukrMpkPath);
 
     // 1. Read 00_Glossary.xlsx
@@ -255,9 +253,9 @@ function main() {
 
     // 5. Copy static localization files & installation guide
     console.log('[5/5] Копіювання ресурсів локалізатора у dist/STEINS_GATE_UKR/...');
-    for (const relParts of STATIC_ASSETS) {
-        const src = path.join(UKR_LOC_DIR, ...relParts);
-        const dest = path.join(DIST_DIR, ...relParts);
+    for (const asset of STATIC_ASSETS) {
+        const src = path.join(RESOURCES_DIR, ...asset.src);
+        const dest = path.join(DIST_DIR, ...asset.dest);
         if (fs.existsSync(src)) {
             copyIfNeeded(src, dest);
         }
