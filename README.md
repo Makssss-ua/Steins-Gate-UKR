@@ -62,7 +62,7 @@
 1. Встановіть [Node.js](https://nodejs.org/) (v18+, зовнішні `npm`-пакети не потрібні — усі інструменти працюють на вбудованих модулях).
 2. Відкрийте потрібний файл `.xlsx` у папці [`scr/`](scr/) і відредагуйте стовпець **`F` (`Переклад (UKR)`)** (поруч у стовпці **`E`** завжди видно англійський оригінал, а у [`00_Glossary.xlsx`](scr/00_Glossary.xlsx) — єдиний словник імен і термінів).
 3. Збережіть та закрийте файл Excel, після чого запустіть:
-   - **`2_build_localizer.bat`** — миттєва збірка готових файлів у `dist/STEINS_GATE_UKR/` (~1 сек).
+   - **`2_build_localizer.bat`** — збірка готових файлів у `dist/STEINS_GATE_UKR/` *(при першому запуску автоматично завантажить базові графічні файли з релізу `assets-base` у `resources/graphics/`, наступні збірки займають ~1 сек)*.
    - **`3_build_zip.bat`** — збірка + пакування готового `.zip` архіву в `dist/STEINS_GATE_UKR.zip`.
 
 <details>
@@ -70,10 +70,11 @@
 
 ```text
 Steins-Gate-UKR/
+├── .github/workflows/          # Автоматична збірка та публікація релізів (GitHub Actions)
 ├── assets/                     # Графічні матеріали репозиторію
 ├── resources/                  # Локалізовані шрифти та графічні ресурси гри
 │   ├── fonts/                  # Український шрифт (font-outline_A.png, widths.bin)
-│   └── graphics/               # Графічні архіви (c0data.mpk, bg.mpk, system.mpk)
+│   └── graphics/               # Графічні архіви (автозавантажуються з релізу assets-base)
 ├── scr/                        # Вихідні таблиці перекладу (.xlsx)
 │   ├── 00_Glossary.xlsx        # Глосарій 68 персонажів і ключових термінів
 │   ├── Chapter_00_Prologue.xlsx
@@ -86,6 +87,7 @@ Steins-Gate-UKR/
 ├── tools/                      # Скрипти декомпіляції/компіляції SC3, MPK, ASS, XLSX
 │   ├── lib/                    # Бібліотеки форматів (scx.js, mpk.js, ass.js, xlsx.js)
 │   ├── build_localizer.js      # Збірка локалізатора з Excel у enscript.mpk і subs/
+│   ├── download_assets.js      # Автозавантаження графічних ресурсів із assets-base
 │   ├── export_to_scr.js        # Експорт базових скриптів гри у таблиці scr/
 │   └── restore_scr_formatting.js # Відновлення форматування таблиць Excel
 ├── 1_unpack_to_excel.bat       # Реекспорт таблиць у scr/ з файлів гри

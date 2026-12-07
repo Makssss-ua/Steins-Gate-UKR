@@ -1,0 +1,135 @@
+name: Build & Release Localization
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Версія релізу (наприклад, v1.0.0)'
+        required: true
+        type: string
+        default: 'v1.0.0'
+      release_name:
+        description: 'Назва релізу (необов’язково)'
+        required: false
+        type: string
+        default: ''
+      prerelease:
+        description: 'Позначити як Pre-release'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build STEINS;GATE UKR ZIP & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Resolve release tag and title
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+            TITLE="${{ inputs.release_name }}"
+            PRERELEASE="${{ inputs.prerelease }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            TITLE=""
+            PRERELEASE="false"
+          fi
+          if [ -z "$TITLE" ]; then
+            TITLE="STEINS;GATE — Українська локалізація ${TAG}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "title=${TITLE}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Download base graphics from assets-base release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p resources/graphics
+          gh release download assets-base \
+            -p "c0data.mpk" \
+            -p "bg.mpk" \
+            -p "system.mpk" \
+            -D resources/graphics \
+            --clobber
+          ls -lh resources/graphics
+
+      - name: Compile scripts and subtitles from scr/
+        run: node tools/build_localizer.js --skip-download
+
+      - name: Package full & text-only ZIP archives
+        run: |
+          mkdir -p release_artifacts
+
+          # 1. Full standalone archive (~1.82 GB) — store already-compressed .mpk/.png for speed
+          (cd dist/STEINS_GATE_UKR && zip -r -n .mpk:.png ../../release_artifacts/STEINS_GATE_UKR.zip .)
+
+          # 2. Lightweight text+fonts update archive (~11 MB)
+          mkdir -p dist/TEXT_ONLY/languagebarrier
+          cp dist/STEINS_GATE_UKR/languagebarrier/enscript.mpk dist/TEXT_ONLY/languagebarrier/
+          cp dist/STEINS_GATE_UKR/languagebarrier/font-outline_A.png dist/TEXT_ONLY/languagebarrier/
+          cp dist/STEINS_GATE_UKR/languagebarrier/widths.bin dist/TEXT_ONLY/languagebarrier/
+          cp -r dist/STEINS_GATE_UKR/languagebarrier/subs dist/TEXT_ONLY/languagebarrier/
+          cp dist/STEINS_GATE_UKR/ІНСТРУКЦІЯ_ВСТАНОВЛЕННЯ.txt dist/TEXT_ONLY/
+          (cd dist/TEXT_ONLY && zip -r ../../release_artifacts/STEINS_GATE_UKR_text_only.zip .)
+
+          ls -lh release_artifacts/
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          TITLE="${{ steps.meta.outputs.title }}"
+          PRERELEASE="${{ steps.meta.outputs.prerelease }}"
+
+          cat <<'EOF' > release_notes.md
+          ## 🇺🇦 STEINS;GATE — Повна українська локалізація
+
+          ### 📦 Файли релізу
+          - **`STEINS_GATE_UKR.zip`** — **повний автономний пакет** (тексти, субтитри, шрифти та графіка). Для встановлення з нуля поверх патчу *Committee of Zero*.
+          - **`STEINS_GATE_UKR_text_only.zip`** — **легке оновлення** (лише оновлені діалоги, шрифти та субтитри, без перекачування важкої графіки).
+
+          ### 📖 Встановлення
+          1. Встановіть гру **STEINS;GATE** у Steam та поставте **[Committee of Zero Steam Patch](https://sonome.dareno.me/projects/sghd.html)**.
+          2. Розпакуйте вміст архіву у кореневу теку гри (`...\Steam\steamapps\common\STEINS;GATE\`) із заміною файлів.
+          3. Запускайте гру та насолоджуйтесь!
+          EOF
+
+          EXTRA_FLAGS=""
+          if [ "$PRERELEASE" = "true" ]; then
+            EXTRA_FLAGS="--prerelease"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — updating assets..."
+            gh release upload "$TAG" \
+              release_artifacts/STEINS_GATE_UKR.zip \
+              release_artifacts/STEINS_GATE_UKR_text_only.zip \
+              --clobber
+          else
+            gh release create "$TAG" \
+              release_artifacts/STEINS_GATE_UKR.zip \
+              release_artifacts/STEINS_GATE_UKR_text_only.zip \
+              --title "$TITLE" \
+              --notes-file release_notes.md \
+              $EXTRA_FLAGS
+          fi

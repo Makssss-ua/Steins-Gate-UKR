@@ -4,6 +4,7 @@ const { readMpk, writeMpk } = require('./lib/mpk');
 const { encodeSc3String, compileScx } = require('./lib/scx');
 const { readXlsx, buildZipBuffer } = require('./lib/xlsx');
 const { compileAssSubtitles } = require('./lib/ass');
+const { ensureGraphicsAssets } = require('./download_assets');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SCR_DIR = path.join(ROOT_DIR, 'scr');
@@ -53,9 +54,10 @@ function copyIfNeeded(src, dest) {
     return true;
 }
 
-function main() {
+async function main() {
     const startTime = Date.now();
     const buildZip = process.argv.includes('--zip');
+    const skipDownload = process.argv.includes('--skip-download');
 
     const metaPath = path.join(CACHE_DIR, 'baseline_meta.json');
     if (!fs.existsSync(metaPath)) {
@@ -251,7 +253,9 @@ function main() {
         }
     }
 
-    // 5. Copy static localization files & installation guide
+    // 5. Ensure graphics assets exist (auto-download if missing) & copy static files
+    await ensureGraphicsAssets({ skipDownload });
+
     console.log('[5/5] Копіювання ресурсів локалізатора у dist/STEINS_GATE_UKR/...');
     for (const asset of STATIC_ASSETS) {
         const src = path.join(RESOURCES_DIR, ...asset.src);
@@ -309,4 +313,7 @@ function main() {
     console.log(`\nГотово за ${elapsed} с! Пакет локалізатора зібрано у папці:\n  ${DIST_DIR}`);
 }
 
-main();
+main().catch((err) => {
+    console.error('[ПОМИЛКА]', err.message || err);
+    process.exit(1);
+});
