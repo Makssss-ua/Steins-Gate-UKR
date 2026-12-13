@@ -66,8 +66,8 @@ jobs:
           mkdir -p resources/graphics
           gh release download assets-base \
             -p "c0data.mpk" \
-            -p "bg.mpk" \
             -p "system.mpk" \
+            -p "manual.mpk" \
             -D resources/graphics \
             --clobber
           ls -lh resources/graphics
@@ -79,7 +79,7 @@ jobs:
         run: |
           mkdir -p release_artifacts
 
-          # 1. Full standalone archive (~1.82 GB) — store already-compressed .mpk/.png for speed
+          # 1. Full standalone archive (~685 MB) — store already-compressed .mpk/.png for speed
           (cd dist/STEINS_GATE_UKR && zip -r -n .mpk:.png ../../release_artifacts/STEINS_GATE_UKR.zip .)
 
           # 2. Lightweight text+fonts update archive (~11 MB)

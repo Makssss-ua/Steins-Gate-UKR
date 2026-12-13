@@ -37,8 +37,8 @@ const STATIC_ASSETS = [
     { src: ['fonts', 'font-outline_A.png'], dest: ['languagebarrier', 'font-outline_A.png'] },
     { src: ['fonts', 'widths.bin'], dest: ['languagebarrier', 'widths.bin'] },
     { src: ['graphics', 'c0data.mpk'], dest: ['languagebarrier', 'c0data.mpk'] },
-    { src: ['graphics', 'bg.mpk'], dest: ['USRDIR', 'bg.mpk'] },
     { src: ['graphics', 'system.mpk'], dest: ['USRDIR', 'system.mpk'] },
+    { src: ['graphics', 'manual.mpk'], dest: ['USRDIR', 'manual.mpk'] },
 ];
 
 function copyIfNeeded(src, dest) {
@@ -226,18 +226,23 @@ async function main() {
 
             const assContent = fs.readFileSync(baseAssPath, 'utf8');
             const assMeta = baselineMeta.assFiles[assFile];
+            const assEntries = assMeta ? assMeta.entries : [];
             const leadTagByLine = new Map(
-                (assMeta ? assMeta.entries : []).map((e) => [e.lineIdx, e.leadTag || ''])
+                assEntries.map((e) => [e.lineIdx, e.leadTag || ''])
             );
 
             const editsByLineIdx = new Map();
             for (let r = 1; r < sheet.rows.length; r++) {
                 const row = sheet.rows[r];
-                const idStr = String(row[0] || '');
-                const hashIdx = idStr.lastIndexOf('#');
-                if (hashIdx === -1) continue;
-                const lineIdx = parseInt(idStr.slice(hashIdx + 1), 10);
-                if (Number.isNaN(lineIdx)) continue;
+                const metaEntry = assEntries[r - 1];
+                let lineIdx = metaEntry ? metaEntry.lineIdx : NaN;
+                if (Number.isNaN(lineIdx)) {
+                    const idStr = String(row[0] || '');
+                    const hashIdx = idStr.lastIndexOf('#');
+                    if (hashIdx === -1) continue;
+                    lineIdx = parseInt(idStr.slice(hashIdx + 1), 10);
+                    if (Number.isNaN(lineIdx)) continue;
+                }
 
                 const enText = String(row[4] || '');
                 const ukrText = String(row[5] || '');

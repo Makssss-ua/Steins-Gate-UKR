@@ -11,8 +11,8 @@ const ASSETS_TAG = process.env.SG_UKR_ASSETS_TAG || 'assets-base';
 
 const GRAPHICS_FILES = [
     'c0data.mpk',
-    'bg.mpk',
     'system.mpk',
+    'manual.mpk',
 ];
 
 function downloadFile(url, destPath, label, redirectCount = 0) {
